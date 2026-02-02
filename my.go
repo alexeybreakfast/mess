@@ -3,8 +3,9 @@ package main
 import (
 	"fmt"
 	"os"
-	
 	"strings"
+	
+	"github.com/charmbracelet/bubbles/viewport"
 	"github.com/charmbracelet/bubbles/textinput"
 	tea "github.com/charmbracelet/bubbletea"
 	//"github.com/charmbracelet/lipgloss"
@@ -13,15 +14,22 @@ import (
 type model struct {
 	input			textinput.Model
 	messages	[]string
+	vp				viewport.Model
+	bot				bool
 }
 
 func initialModel() model {
 	ti := textinput.New()
 	ti.Placeholder = "Vasab maboy..."
 	ti.Focus()
+	
+	vp := viewport.New(0, 0)
+
 	return model{
 		input:		ti,
 		messages:	[]string{},
+		vp:				vp,
+		bot:			true,
 	}
 }
 
@@ -32,22 +40,52 @@ func (m model) Init() tea.Cmd {
 func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	var cmd tea.Cmd
 	m.input, cmd = m.input.Update(msg)
+	
+	switch msg := msg.(type) {
+		case tea.KeyMsg:
+			switch msg.Type {
+			case tea.KeyCtrlC:
+				//fmt.Println("Lol")
+				return m, tea.Quit
+			case tea.KeyEnter:
+				m.messages = append(m.messages, m.input.Value())
+				m.input.SetValue("")
+				m.vp.SetContent(m.format())
+				if m.bot {
+					m.vp.GotoBottom()
+				}
+				//return m, cmd
+			}
+		case tea.WindowSizeMsg:
+			verticalSpace := 4
+			chatHeight := msg.Height - verticalSpace
+			if chatHeight < 1 {
+			chatHeight = 1
+			}
+		
 
-	if keyMsg, ok := msg.(tea.KeyMsg); ok {
-		switch keyMsg.Type {
-		case tea.KeyCtrlC:
-			return m, tea.Quit
-		case tea.KeyEnter:
-			m.messages = append(m.messages, m.input.Value())
-			m.input.SetValue("")
-			return m, cmd
-		}
+			chatWidth := msg.Width 
+			m.vp.Width = chatWidth
+			m.vp.Height = chatHeight
+
+			m.vp.SetContent(m.format())
+
+			if m.bot {
+				m.vp.GotoBottom()
+			}
 	}
 	return m, cmd
 }
 
+func (m model) format() string {
+	if len(m.messages) == 0 {
+		return "Nope"
+	}
+	return strings.Join(m.messages, "\n")
+}
+
 func (m model) View() string {
-	return "\n"+strings.Join(m.messages, "\n")+"\n" + m.input.View() + "\n\n Press Ctrl+C to quit"
+	return "\n"+ m.vp.View() + "\n\n" + m.input.View() + "\n\n Press Ctrl+C to quit"
 }
 
 func main() {
