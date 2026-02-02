@@ -33,6 +33,18 @@ func initialModel() model {
 	}
 }
 
+func (m model) isAtBottom() bool {
+	if m.vp.Height <= 0 || len(m.messages) == 0 {
+		return true
+	}
+	maxOffset := len(m.messages) - m.vp.Height
+	if maxOffset < 0 {
+		maxOffset = 0
+	}
+
+	return m.vp.YOffset >= maxOffset
+}
+
 func (m model) Init() tea.Cmd {
 	return textinput.Blink
 }
@@ -55,6 +67,13 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 					m.vp.GotoBottom()
 				}
 				//return m, cmd
+			case tea.KeyUp:
+				m.vp.LineUp(2)
+				m.bot = m.isAtBottom()
+
+			case tea.KeyDown:
+				m.vp.LineDown(2)
+				m.bot = m.isAtBottom()
 			}
 		case tea.WindowSizeMsg:
 			verticalSpace := 4
