@@ -13,9 +13,14 @@ import (
 
 var (
 	placeStyle = lipgloss.NewStyle().
-		Background(lipgloss.Color("#ff004d"))
+		//Background(lipgloss.Color("#ff004d")).
+		Border(lipgloss.RoundedBorder())
+		//Padding(1, 2)
 	//listStyle = lipgloss.NewStyle().
 	//	Background(lipgloss.Color("#0400ff"))
+	inputStyle = lipgloss.NewStyle().
+		//Background(lipgloss.Color("#ff00f7")).
+		Border(lipgloss.DoubleBorder())
 )
 
 type model struct {
@@ -63,7 +68,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 		case tea.KeyMsg:
 			switch msg.Type {
-			case tea.KeyCtrlC:
+			case tea.KeyCtrlC, tea.KeyEsc:
 				//fmt.Println("Lol")
 				return m, tea.Quit
 			case tea.KeyEnter:
@@ -92,15 +97,16 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				m.bot = m.isAtBottom()
 			}
 		case tea.WindowSizeMsg:
-			verticalSpace := 4
+			verticalSpace := 7
 			chatHeight := msg.Height - verticalSpace
 			if chatHeight < 1 {
 			chatHeight = 1
 			}
 		
 
-			chatWidth := msg.Width 
-			m.vp.Width = chatWidth
+			chatWidth := msg.Width
+			m.input.Width = chatWidth-5
+			m.vp.Width = chatWidth-2
 			m.vp.Height = chatHeight
 
 			m.vp.SetContent(m.format())
@@ -120,7 +126,7 @@ func (m model) format() string {
 }
 
 func (m model) View() string {
-	return "\n"+ placeStyle.Render(m.vp.View()) + "\n\n" + m.input.View() + "\n\n Press Ctrl+C to quit"
+	return "\n"+ placeStyle.Render(m.vp.View()) + "\n" + inputStyle.Render(m.input.View()) + "\n\n Press Ctrl+C to quit"
 }
 
 func main() {
