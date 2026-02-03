@@ -8,7 +8,14 @@ import (
 	"github.com/charmbracelet/bubbles/viewport"
 	"github.com/charmbracelet/bubbles/textinput"
 	tea "github.com/charmbracelet/bubbletea"
-	//"github.com/charmbracelet/lipgloss"
+	"github.com/charmbracelet/lipgloss"
+)
+
+var (
+	placeStyle = lipgloss.NewStyle().
+		Background(lipgloss.Color("#ff004d"))
+	//listStyle = lipgloss.NewStyle().
+	//	Background(lipgloss.Color("#0400ff"))
 )
 
 type model struct {
@@ -60,7 +67,10 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				//fmt.Println("Lol")
 				return m, tea.Quit
 			case tea.KeyEnter:
-				m.messages = append(m.messages, m.input.Value())
+				//mos := m.input.Value()
+				if strings.TrimSpace(m.input.Value()) != "" {
+					m.messages = append(m.messages, strings.TrimSpace(m.input.Value()))
+				}
 				m.input.SetValue("")
 				m.vp.SetContent(m.format())
 				if m.bot {
@@ -73,6 +83,12 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 			case tea.KeyDown:
 				m.vp.LineDown(2)
+				m.bot = m.isAtBottom()
+			case tea.KeyCtrlUp:
+				m.vp.PageUp()
+				m.bot = m.isAtBottom()
+			case tea.KeyCtrlDown:
+				m.vp.PageDown()
 				m.bot = m.isAtBottom()
 			}
 		case tea.WindowSizeMsg:
@@ -104,7 +120,7 @@ func (m model) format() string {
 }
 
 func (m model) View() string {
-	return "\n"+ m.vp.View() + "\n\n" + m.input.View() + "\n\n Press Ctrl+C to quit"
+	return "\n"+ placeStyle.Render(m.vp.View()) + "\n\n" + m.input.View() + "\n\n Press Ctrl+C to quit"
 }
 
 func main() {
