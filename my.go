@@ -4,14 +4,25 @@ import (
 	"fmt"
 	"os"
 	"strings"
+	"sort"
 	
+	"github.com/charmbracelet/bubbles/list"
 	"github.com/charmbracelet/bubbles/viewport"
 	"github.com/charmbracelet/bubbles/textinput"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 )
 
+var chm = map[string][]string{
+	"alex":			{"vassab", "Kak Dela?"},
+	"Dolphin":	{"Олоха", "Я не лоха"},
+}
+
 var (
+	headerStyle = lipgloss.NewStyle().
+		Align(lipgloss.Center).
+		Bold(true).
+		Border(lipgloss.RoundedBorder())
 	placeStyle = lipgloss.NewStyle().
 		//Background(lipgloss.Color("#ff004d")).
 		Border(lipgloss.RoundedBorder())
@@ -21,29 +32,65 @@ var (
 	inputStyle = lipgloss.NewStyle().
 		//Background(lipgloss.Color("#ff00f7")).
 		Border(lipgloss.DoubleBorder())
+	listStyle = lipgloss.NewStyle().
+		Border(lipgloss.RoundedBorder())
 )
 
+type chat struct {
+	name	string
+}
+
 type model struct {
-	input			textinput.Model
-	messages	[]string
-	vp				viewport.Model
-	bot				bool
+	list				list.Model
+	chats				map[string][]string
+	cur					string
+	listFocused	bool
+
+	input				textinput.Model
+	messages		[]string
+	vp					viewport.Model
+	bot					bool
+	width				int
 }
 
 func initialModel() model {
 	ti := textinput.New()
 	ti.Placeholder = "Vasab maboy..."
-	ti.Focus()
+	//ti.Focus()
+
+	var names []list.Item
+	for n := range chm {
+		names = append(names, chat{name: n})
+	}
+
+	sort.Slice(names, func(i, j int) bool {
+		return names[i].(chat).name < names[j].(chat).name
+	})
+
+	lst := list.New(names, list.NewDefaultDelegate(), 0, 0)
+	lst.Title = "maboi"
+	//lst.Focus()
 	
 	vp := viewport.New(0, 0)
 
 	return model{
-		input:		ti,
-		messages:	[]string{},
-		vp:				vp,
-		bot:			true,
+		list:					lst,
+		chats:				chm,
+		cur:					"stars",
+		listFocused:	true,
+		input:				ti,
+		messages:			[]string{},
+		vp:						vp,
+		bot:					true,
 	}
 }
+
+func (c chat) FilterValue() string {
+	return c.name
+}
+
+func (c chat) Title() string { return c.name }
+func (c chat) Description() string { return "" }
 
 func (m model) isAtBottom() bool {
 	if m.vp.Height <= 0 || len(m.messages) == 0 {
@@ -61,27 +108,66 @@ func (m model) Init() tea.Cmd {
 	return textinput.Blink
 }
 
+func (m model) sync() {
+	var names []list.Item
+	for name := range m.chats {
+		names = append(names, chat{name: name})
+	}
+
+	sort.Slice(names, func(i, j int) bool {
+  	return names[i].(chat).name < names[j].(chat).name
+  })
+
+  m.list.SetItems(names)
+}
+
 func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	var cmd tea.Cmd
-	m.input, cmd = m.input.Update(msg)
 	
+	//m.list, cmd = m.list.Update(msg)
+	//m.input, cmd = m.input.Update(msg)
+	
+	var sh bool = false
+
 	switch msg := msg.(type) {
 		case tea.KeyMsg:
+			sh = m.listFocused || m.list.FilterState() != list.Unfiltered
 			switch msg.Type {
-			case tea.KeyCtrlC, tea.KeyEsc:
-				//fmt.Println("Lol")
+			case tea.KeyCtrlC:
 				return m, tea.Quit
+			case tea.KeyTab:
+				if m.listFocused {
+					m.input.Focus()
+					m.listFocused = false
+				} else {
+					m.input.Blur()
+					m.listFocused	= true
+				}
 			case tea.KeyEnter:
-				//mos := m.input.Value()
-				if strings.TrimSpace(m.input.Value()) != "" {
-					m.messages = append(m.messages, strings.TrimSpace(m.input.Value()))
+				if !(m.listFocused) {
+					if strings.TrimSpace(m.input.Value()) != "" {
+						m.messages = append(m.messages, strings.TrimSpace(m.input.Value()))
+					}
+					m.input.SetValue("")
+					m.vp.SetContent(m.format())
+					if m.bot {
+						m.vp.GotoBottom()
+					}
+				} else {
+					if m.list.FilterState() == list.Unfiltered {
+						if i := m.list.SelectedItem(); i != nil {
+							if c, ok := i.(chat); ok {
+								m.chats[m.cur]=m.messages
+								m.cur = c.name
+								m.messages = m.chats[c.name]
+								m.vp.SetContent(m.format())
+								m.vp.GotoBottom()
+								m.input.Focus()
+								m.listFocused	= false
+							}
+						}
+					}
 				}
-				m.input.SetValue("")
-				m.vp.SetContent(m.format())
-				if m.bot {
-					m.vp.GotoBottom()
-				}
-				//return m, cmd
 			case tea.KeyUp:
 				m.vp.LineUp(2)
 				m.bot = m.isAtBottom()
@@ -97,16 +183,21 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				m.bot = m.isAtBottom()
 			}
 		case tea.WindowSizeMsg:
-			verticalSpace := 6
+			sh = true
+			verticalSpace := 9
 			chatHeight := msg.Height - verticalSpace
 			if chatHeight < 1 {
 			chatHeight = 1
 			}
 		
+			listWidth := msg.Width / 4
 
-			chatWidth := msg.Width
-			m.input.Width = chatWidth-5
-			m.vp.Width = chatWidth-2
+			m.list.SetSize(listWidth, msg.Height-2)
+
+			chatWidth := msg.Width * 3 / 4
+			m.width = chatWidth
+			m.input.Width = chatWidth-4
+			m.vp.Width = chatWidth-1
 			m.vp.Height = chatHeight
 
 			m.vp.SetContent(m.format())
@@ -115,6 +206,13 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				m.vp.GotoBottom()
 			}
 	}
+	
+	if sh {
+		m.list, cmd = m.list.Update(msg)
+		m.sync()
+	}
+	m.input, _ = m.input.Update(msg)
+
 	return m, cmd
 }
 
@@ -127,7 +225,13 @@ func (m model) format() string {
 
 func (m model) View() string {
 	//return "\n"+ placeStyle.Render(m.vp.View()) + "\n" + inputStyle.Render(m.input.View()) + "\n\n Press Ctrl+C to quit"
-	return lipgloss.JoinVertical(lipgloss.Top, placeStyle.Render(m.vp.View()), inputStyle.Render(m.input.View()), "Press Ctrl+C/Esc to quit")
+	return lipgloss.JoinHorizontal(lipgloss.Top, 
+		listStyle.Render(m.list.View()),
+		lipgloss.JoinVertical(lipgloss.Top,
+			headerStyle.Width(m.width-1).Render(m.cur),
+			placeStyle.Render(m.vp.View()), 
+			inputStyle.Render(m.input.View()), 
+			"Press Ctrl+C to quit"))
 }
 
 func main() {
