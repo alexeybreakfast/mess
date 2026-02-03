@@ -97,7 +97,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				m.bot = m.isAtBottom()
 			}
 		case tea.WindowSizeMsg:
-			verticalSpace := 7
+			verticalSpace := 6
 			chatHeight := msg.Height - verticalSpace
 			if chatHeight < 1 {
 			chatHeight = 1
@@ -126,7 +126,8 @@ func (m model) format() string {
 }
 
 func (m model) View() string {
-	return "\n"+ placeStyle.Render(m.vp.View()) + "\n" + inputStyle.Render(m.input.View()) + "\n\n Press Ctrl+C to quit"
+	//return "\n"+ placeStyle.Render(m.vp.View()) + "\n" + inputStyle.Render(m.input.View()) + "\n\n Press Ctrl+C to quit"
+	return lipgloss.JoinVertical(lipgloss.Top, placeStyle.Render(m.vp.View()), inputStyle.Render(m.input.View()), "Press Ctrl+C/Esc to quit")
 }
 
 func main() {
