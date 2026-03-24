@@ -1,71 +1,71 @@
-package main 
+package main
 
 import (
 	"fmt"
 	"os"
-	"strings"
 	"sort"
-	
+	"strings"
+
 	"github.com/charmbracelet/bubbles/list"
-	"github.com/charmbracelet/bubbles/viewport"
 	"github.com/charmbracelet/bubbles/textinput"
+	"github.com/charmbracelet/bubbles/viewport"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 )
 
 var chm = map[string][]string{
-	"alex":			{"vassab", "Kak Dela?"},
-	"Dolphin":	{"Олоха", "Я не лоха"},
+	"alex":    {"vassab", "Kak Dela?"},
+	"Dolphin": {"Олоха", "Я не лоха"},
 }
 
 var (
 	modalStyle = lipgloss.NewStyle().
-		Border(lipgloss.RoundedBorder()).
-    BorderForeground(lipgloss.Color("#FF6B6B")).
-    Background(lipgloss.Color("#1E1E1E")).
-    Padding(1, 2).
-    Width(50)
+			Border(lipgloss.RoundedBorder()).
+			BorderForeground(lipgloss.Color("#FF6B6B")).
+			Background(lipgloss.Color("#1E1E1E")).
+			Padding(1, 2).
+			Width(50)
 	headerStyle = lipgloss.NewStyle().
-		Align(lipgloss.Center).
-		Bold(true).
-		Border(lipgloss.RoundedBorder())
+			Align(lipgloss.Center).
+			Bold(true).
+			Border(lipgloss.RoundedBorder())
 	placeStyle = lipgloss.NewStyle().
-		//Background(lipgloss.Color("#ff004d")).
+		// Background(lipgloss.Color("#ff004d")).
 		Border(lipgloss.RoundedBorder())
-		//Padding(1, 2)
-	//listStyle = lipgloss.NewStyle().
+		// Padding(1, 2)
+	// listStyle = lipgloss.NewStyle().
 	//	Background(lipgloss.Color("#0400ff"))
 	inputStyle = lipgloss.NewStyle().
-		//Background(lipgloss.Color("#ff00f7")).
+		// Background(lipgloss.Color("#ff00f7")).
 		Border(lipgloss.DoubleBorder())
 	listStyle = lipgloss.NewStyle().
-		Border(lipgloss.RoundedBorder())
+			Border(lipgloss.RoundedBorder())
 )
 
 type chat struct {
-	name	string
+	name string
 }
 
 type model struct {
-	list				list.Model
-	chats				map[string][]string
-	cur					string
-	listFocused	bool
-	
-	dop					bool
-	dopIn				textinput.Model
+	list        list.Model
+	chats       map[string][]string
+	cur         string
+	listFocused bool
 
-	input				textinput.Model
-	messages		[]string
-	vp					viewport.Model
-	bot					bool
-	width				int
+	dop   bool
+	dopIn textinput.Model
+
+	input    textinput.Model
+	messages []string
+	vp       viewport.Model
+	bot      bool
+	width    int
 }
 
 func initialModel() model {
 	ti := textinput.New()
 	ti.Placeholder = "Vasab maboy..."
-	//ti.Focus()
+	// ti.Focus()
 
 	var names []list.Item
 	for n := range chm {
@@ -78,26 +78,26 @@ func initialModel() model {
 
 	lst := list.New(names, list.NewDefaultDelegate(), 0, 0)
 	lst.Title = "maboi"
-	//lst.Focus()
-	
+	// lst.Focus()
+
 	dopIn := textinput.New()
 	dopIn.Placeholder = "Text..."
 
 	vp := viewport.New(0, 0)
 
 	return model{
-		list:					lst,
-		chats:				chm,
-		cur:					"stars",
-		listFocused:	true,
+		list:        lst,
+		chats:       chm,
+		cur:         "stars",
+		listFocused: true,
 
-		dop:					false,
-		dopIn:				dopIn,
+		dop:   false,
+		dopIn: dopIn,
 
-		input:				ti,
-		messages:			[]string{},
-		vp:						vp,
-		bot:					true,
+		input:    ti,
+		messages: []string{},
+		vp:       vp,
+		bot:      true,
 	}
 }
 
@@ -105,7 +105,7 @@ func (c chat) FilterValue() string {
 	return c.name
 }
 
-func (c chat) Title() string { return c.name }
+func (c chat) Title() string       { return c.name }
 func (c chat) Description() string { return "" }
 
 func (m model) isAtBottom() bool {
@@ -131,124 +131,125 @@ func (m *model) sync() {
 	}
 
 	sort.Slice(names, func(i, j int) bool {
-  	return names[i].(chat).name < names[j].(chat).name
-  })
+		return names[i].(chat).name < names[j].(chat).name
+	})
 
-  m.list.SetItems(names)
+	m.list.SetItems(names)
 }
 
 func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	var cmd tea.Cmd
-	
-	//m.list, cmd = m.list.Update(msg)
-	//m.input, cmd = m.input.Update(msg)
-	
-	var syn bool = false 
+
+	// m.list, cmd = m.list.Update(msg)
+	// m.input, cmd = m.input.Update(msg)
+
+	var syn bool = false
 	var sh bool = false
 
 	switch msg := msg.(type) {
-		case tea.KeyMsg:
-			sh = m.listFocused || m.list.FilterState() != list.Unfiltered
-			switch msg.Type {
-			case tea.KeyCtrlC:
-				return m, tea.Quit
-			case tea.KeyTab:
-				if m.listFocused {
-					m.input.Focus()
-					m.listFocused = false
-				} else {
-					m.input.Blur()
-					m.listFocused	= true
-				}
-			case tea.KeyF2:
-				if m.listFocused {if m.dop {
-						m.dop = false
-						m.input.Focus()
-					} else {
-						m.dop = true
-						m.dopIn.Focus()
-					}
-				}
-				return m, nil
-			case tea.KeyEnter:
+	case tea.KeyMsg:
+		sh = m.listFocused || m.list.FilterState() != list.Unfiltered
+		switch msg.Type {
+		case tea.KeyCtrlC:
+			return m, tea.Quit
+		case tea.KeyTab:
+			if m.listFocused {
+				m.input.Focus()
+				m.listFocused = false
+			} else {
+				m.input.Blur()
+				m.listFocused = true
+			}
+		case tea.KeyF2:
+			if m.listFocused {
 				if m.dop {
-					if strings.TrimSpace(m.dopIn.Value()) != "" {
-						m.chats[m.dopIn.Value()] = []string{}
-						m.dop = false
-						//sh = true
-						syn = true
-					}
-					m.dopIn.SetValue("")
+					m.dop = false
+					m.input.Focus()
 				} else {
-					if !(m.listFocused) {
-						if strings.TrimSpace(m.input.Value()) != "" {
-							m.messages = append(m.messages, strings.TrimSpace(m.input.Value()))
-						}
-						m.input.SetValue("")
-						m.vp.SetContent(m.format())
-						if m.bot {
-							m.vp.GotoBottom()
-						}
-					} else {
-						if m.list.FilterState() == list.Unfiltered {
-							if i := m.list.SelectedItem(); i != nil {
-								if c, ok := i.(chat); ok {
-									m.chats[m.cur]=m.messages
-									m.cur = c.name
-									m.messages = m.chats[c.name]
-									m.vp.SetContent(m.format())
-									m.vp.GotoBottom()
-									m.input.Focus()
-									m.listFocused	= false
-								}
+					m.dop = true
+					m.dopIn.Focus()
+				}
+			}
+			return m, nil
+		case tea.KeyEnter:
+			if m.dop {
+				if strings.TrimSpace(m.dopIn.Value()) != "" {
+					m.chats[m.dopIn.Value()] = []string{}
+					m.dop = false
+					// sh = true
+					syn = true
+				}
+				m.dopIn.SetValue("")
+			} else {
+				if !(m.listFocused) {
+					if strings.TrimSpace(m.input.Value()) != "" {
+						m.messages = append(m.messages, strings.TrimSpace(m.input.Value()))
+					}
+					m.input.SetValue("")
+					m.vp.SetContent(m.format())
+					if m.bot {
+						m.vp.GotoBottom()
+					}
+				} else {
+					if m.list.FilterState() == list.Unfiltered {
+						if i := m.list.SelectedItem(); i != nil {
+							if c, ok := i.(chat); ok {
+								m.chats[m.cur] = m.messages
+								m.cur = c.name
+								m.messages = m.chats[c.name]
+								m.vp.SetContent(m.format())
+								m.vp.GotoBottom()
+								m.input.Focus()
+								m.listFocused = false
 							}
 						}
 					}
 				}
-			case tea.KeyUp:
-				m.vp.LineUp(2)
-				m.bot = m.isAtBottom()
-
-			case tea.KeyDown:
-				m.vp.LineDown(2)
-				m.bot = m.isAtBottom()
-			case tea.KeyCtrlUp:
-				m.vp.PageUp()
-				m.bot = m.isAtBottom()
-			case tea.KeyCtrlDown:
-				m.vp.PageDown()
-				m.bot = m.isAtBottom()
 			}
-		case tea.WindowSizeMsg:
-			sh = true
-			verticalSpace := 9
-			chatHeight := msg.Height - verticalSpace
-			if chatHeight < 1 {
+		case tea.KeyUp:
+			m.vp.LineUp(2)
+			m.bot = m.isAtBottom()
+
+		case tea.KeyDown:
+			m.vp.LineDown(2)
+			m.bot = m.isAtBottom()
+		case tea.KeyCtrlUp:
+			m.vp.PageUp()
+			m.bot = m.isAtBottom()
+		case tea.KeyCtrlDown:
+			m.vp.PageDown()
+			m.bot = m.isAtBottom()
+		}
+	case tea.WindowSizeMsg:
+		sh = true
+		verticalSpace := 9
+		chatHeight := msg.Height - verticalSpace
+		if chatHeight < 1 {
 			chatHeight = 1
-			}
-		
-			listWidth := msg.Width / 4
+		}
 
-			m.list.SetSize(listWidth, msg.Height-2)
+		listWidth := msg.Width / 4
 
-			chatWidth := (msg.Width * 3 / 4)-2
-			m.width = chatWidth
-			m.input.Width = chatWidth-4
-			m.vp.Width = chatWidth-1
-			m.vp.Height = chatHeight
+		m.list.SetSize(listWidth, msg.Height-2)
 
-			m.vp.SetContent(m.format())
+		chatWidth := (msg.Width * 3 / 4) - 2
+		m.width = chatWidth
+		m.input.Width = chatWidth - 4
+		m.vp.Width = chatWidth - 1
+		m.vp.Height = chatHeight
 
-			if m.bot {
-				m.vp.GotoBottom()
-			}
+		m.vp.SetContent(m.format())
+
+		if m.bot {
+			m.vp.GotoBottom()
+		}
 	}
-	
+
 	if sh || syn {
 		m.list, cmd = m.list.Update(msg)
-		//m.sync()
+		// m.sync()
 	}
-	
+
 	if syn {
 		m.sync()
 	}
@@ -270,17 +271,17 @@ func (m model) format() string {
 }
 
 func (m model) View() string {
-	//return "\n"+ placeStyle.Render(m.vp.View()) + "\n" + inputStyle.Render(m.input.View()) + "\n\n Press Ctrl+C to quit"
+	// return "\n"+ placeStyle.Render(m.vp.View()) + "\n" + inputStyle.Render(m.input.View()) + "\n\n Press Ctrl+C to quit"
 	if m.dop {
 		return modalStyle.Render(m.dopIn.View())
 	} else {
-		return lipgloss.JoinHorizontal(lipgloss.Top, 
+		return lipgloss.JoinHorizontal(lipgloss.Top,
 			listStyle.Render(m.list.View()),
 			lipgloss.JoinVertical(lipgloss.Top,
-			headerStyle.Width(m.width-1).Render(m.cur),
-			placeStyle.Render(m.vp.View()), 
-			inputStyle.Render(m.input.View()), 
-			"Press Ctrl+C to quit"))
+				headerStyle.Width(m.width-1).Render(m.cur),
+				placeStyle.Render(m.vp.View()),
+				inputStyle.Render(m.input.View()),
+				"Press Ctrl+C to quit"))
 	}
 }
 
